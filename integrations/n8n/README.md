@@ -5,7 +5,7 @@ front of any workflow step: drag `Truslay → Evaluate Action → Check Security
 between two nodes and the action only continues when Truslay answers `ALLOW`.
 
 This package is completely isolated from the SDK source. It consumes the
-published SDK as a plain dependency (`@truslay/sdk@2.1.0`) and never imports
+published SDK as a plain dependency (`@truslay/sdk@2.2.0`) and never imports
 anything from the SDK repository.
 
 ```
@@ -86,9 +86,13 @@ Create a **Truslay API** credential with:
 | **Firewall URL** | Base URL of your firewall — required in live only |
 
 Live mode is **fail-closed**. If the firewall cannot be reached or does not
-return a valid decision, the SDK returns
-`BLOCK` with reason `firewall_unavailable` and the node treats it like any
-other block. A broken endpoint never lets an action through.
+return a valid decision, the SDK throws `TruslayFirewallUnreachable` and the
+node stops the workflow; the item is never forwarded. A broken endpoint never
+lets an action through.
+
+Enable **Allow on Firewall Failure** only if you accept running without a
+verdict: the item is forwarded with `truslay_verdict: "FAIL_OPEN"` and a
+warning is logged.
 
 ## Using the node
 
@@ -99,6 +103,7 @@ other block. A broken endpoint never lets an action through.
 | **Intent** | `webhook_incoming`, `scraping_request`, `database_write`, `checkout`, `agent_navigation` |
 | **Shield** | `e-commerce`, `finance`, `crm`, `automation`, `none` |
 | **On Block Action** | `Stop Workflow`, `Output Error Item`, `Continue with Warning` |
+| **Allow on Firewall Failure** | Off by default. When on, a `live` firewall that cannot answer forwards the item as `FAIL_OPEN` instead of stopping the run |
 
 The item's JSON is sent to the firewall as the action `payload`, so the policy
 sees the real data the next node would act on.
@@ -109,6 +114,10 @@ sees the real data the next node would act on.
 | --- | --- | --- | --- |
 | `ALLOW` | item continues | item continues | item continues |
 | `BLOCK` | node throws, run stops | item emitted with `error`, run continues | item emitted with `truslay_warning`, run continues |
+
+If the firewall cannot be reached and **Allow on Firewall Failure** is off,
+there is no verdict at all: the node throws and the item never reaches the next
+node.
 
 Every outgoing item carries the audit fields below, whatever the verdict:
 
@@ -133,16 +142,24 @@ Use an **IF** node on `{{ $json.truslay_verdict }}` when you pick
 3. **HTTP Request** node after Truslay: `POST https://your-api.example.com/orders`,
    body `{{ $json }}`.
 4. Execute the workflow. With sandbox credentials the item arrives at the HTTP
-   Request with `truslay_verdict: "ALLOW"` and `truslay_reason: "sandbox_mode"`.
+   Request with `truslay_verdict: "ALLOW"` and `truslay_reason: "sandbox_mode"`
+   (the node opts Sandbox into `allowByDefault`, so there are no policies to
+   block on).
 5. Switch the credential to `Live`, point it at your firewall and repeat: a
    denied action now stops at Truslay and the HTTP Request never fires.
 
-## How it uses the SDK (v2.1.0)
+## How it uses the SDK (v2.2.0)
 
 ```ts
 const truslay = new TruslayUniversalClient(
-  { mode: 'collaboration', firewallMode: environment, apiKey, firewallUrl },
-  'agent', // operatorType is the SECOND POSITIONAL ARGUMENT in v2.1.0
+  {
+    mode: 'collaboration',
+    firewallMode: environment,
+    ...(environment === 'sandbox' ? { allowByDefault: true } : {}),
+    ...(apiKey ? { apiKey } : {}),
+    ...(firewallUrl ? { firewallUrl } : {}),
+  },
+  'agent', // operatorType is the SECOND POSITIONAL ARGUMENT
 );
 
 const verdict = await truslay.evaluateAction({ intent, payload: item.json }, { shieldId });
@@ -152,6 +169,25 @@ const verdict = await truslay.evaluateAction({ intent, payload: item.json }, { s
 would leave the `agent` guards unapplied. The node always passes it as the
 second argument, and only adds `apiKey` / `firewallUrl` when they are present,
 so sandbox needs no credentials at all.
+
+In 2.2.0 a sandbox with no policies blocks (`sandbox_no_policies`), so the node
+sets `allowByDefault: true` **only** for the Sandbox credential: it is the
+explicit "audit locally, never enforce" test environment. Live mode never sets
+it, and `TruslayFirewallUnreachable` stops the workflow unless **Allow on
+Firewall Failure** is checked.
+
+## Upgrading from 0.1.x
+
+0.1.x depended on `@truslay/sdk@^2.1.0` and relied on the SDK's old fail-open
+contract for transport errors. 0.2.0 depends on `@truslay/sdk@^2.2.0` and ships
+the compiled node built against it:
+
+- **Sandbox** credentials keep returning `ALLOW` / `sandbox_mode`.
+- **Live** with an unreachable firewall now stops the workflow (fail-closed).
+  Check **Allow on Firewall Failure** to keep the previous behaviour; forwarded
+  items are marked `truslay_verdict: "FAIL_OPEN"`.
+- Reinstall the community node (or restart n8n) after upgrading so it loads the
+  new `dist/`.
 
 ## Limitations
 

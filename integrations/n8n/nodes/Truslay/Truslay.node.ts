@@ -30,8 +30,8 @@ function isFirewallUnreachable(error: unknown): boolean {
  * Truslay node: asks the firewall for a verdict before the workflow performs
  * the action represented by each incoming item.
  *
- * The SDK is consumed as an external dependency (`@truslay/sdk@2.1.0`); the
- * constructor signature is the v2.1.0 one, with the operator type as the
+ * The SDK is consumed as an external dependency (`@truslay/sdk@2.2.0`); the
+ * constructor signature is the v2.x one, with the operator type as the
  * SECOND POSITIONAL ARGUMENT. An `operatorType` key inside the config object is
  * silently ignored by the SDK, so the behavioural and scraping guards for
  * `agent` would never be applied.
@@ -243,11 +243,14 @@ export class Truslay implements INodeType {
 			);
 		}
 
-		// v2.1.0 signature: config first, operatorType as the SECOND POSITIONAL ARGUMENT.
+		// v2.2.0 signature: config first, operatorType as the SECOND POSITIONAL ARGUMENT.
+		// Sandbox has no policies loaded, so 2.2.0 blocks it with `sandbox_no_policies`;
+		// the node's Sandbox credential is the explicit permissive test environment.
 		const truslay = new TruslayUniversalClient(
 			{
 				mode: 'collaboration',
 				firewallMode: environment,
+				...(environment === 'sandbox' ? { allowByDefault: true } : {}),
 				...(apiKey !== '' ? { apiKey } : {}),
 				...(firewallUrl !== '' ? { firewallUrl } : {}),
 			},

@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-truslay",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Truslay firewall for n8n: evaluate an action before your workflow runs it and stop, error or flag it when the verdict is BLOCK.",
   "keywords": [
     "n8n-community-node-package",
@@ -41,7 +41,7 @@
     ]
   },
   "dependencies": {
-    "@truslay/sdk": "^2.1.0"
+    "@truslay/sdk": "^2.2.0"
   },
   "peerDependencies": {
     "n8n-workflow": "*"

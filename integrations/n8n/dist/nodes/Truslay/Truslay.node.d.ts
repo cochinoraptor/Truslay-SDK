@@ -3,8 +3,8 @@ import { type IExecuteFunctions, type INodeExecutionData, type INodeType, type I
  * Truslay node: asks the firewall for a verdict before the workflow performs
  * the action represented by each incoming item.
  *
- * The SDK is consumed as an external dependency (`@truslay/sdk@2.1.0`); the
- * constructor signature is the v2.1.0 one, with the operator type as the
+ * The SDK is consumed as an external dependency (`@truslay/sdk@2.2.0`); the
+ * constructor signature is the v2.x one, with the operator type as the
  * SECOND POSITIONAL ARGUMENT. An `operatorType` key inside the config object is
  * silently ignored by the SDK, so the behavioural and scraping guards for
  * `agent` would never be applied.
