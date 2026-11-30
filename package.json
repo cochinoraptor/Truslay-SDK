@@ -2,6 +2,7 @@
   "name": "truslay-sdk",
   "version": "2.1.0",
   "private": true,
+  "type": "module",
   "description": "Truslay SDK and its third-party integrations",
   "license": "SEE LICENSE IN LICENSE.md",
   "homepage": "https://truslay.com",
@@ -13,6 +14,8 @@
   },
   "scripts": {
     "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck:core": "tsc --noEmit",
+    "test": "node --test src/*.test.ts"
   }
 }
