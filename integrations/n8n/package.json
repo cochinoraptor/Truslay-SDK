@@ -29,7 +29,8 @@
   "scripts": {
     "build": "tsc && node -e \"require('fs').cpSync('nodes/Truslay/truslay-logo.png','dist/nodes/Truslay/truslay-logo.png')\"",
     "dev": "tsc --watch",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test tests/truslay.node.test.cjs"
   },
   "n8n": {
     "n8nNodesApiVersion": 1,
