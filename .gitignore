@@ -19,3 +19,6 @@ coverage/
 Thumbs.db
 .idea/
 .vscode/
+
+# n8n integration ships its compiled nodes (package.json#n8n points at dist/)
+!integrations/n8n/dist/
